@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>每日签到交互测试</title>
+<button class="card-header daily-check-in-task" aria-haspopup="dialog">
+  <span>每日签到 <span class="badge">去签到</span></span>
+  <span>积分或抽奖券</span>
+</button>
+<div>绑定邮箱 已完成</div>
+<div role="dialog" aria-hidden="true" hidden>今日已签到</div>
+<div role="dialog" aria-modal="true" style="display:none">
+  <div class="daily-check-in">
+    <div class="daily-check-in__head">
+      <h4 class="daily-check-in__title">选择今日奖励</h4>
+      <p class="daily-check-in__status">每天可任选一种奖励</p>
+    </div>
+    <div class="daily-check-in__rewards" role="group" aria-label="选择今日签到奖励">
+      <button class="daily-check-in__reward" id="ticket">
+        <span class="daily-check-in__amount">抽奖券 × 1</span>
+      </button>
+      <button class="daily-check-in__reward" id="points">
+        <span class="daily-check-in__amount">500 积分</span>
+        <span>可提现或抵扣续费</span>
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+  const mode = location.hash.slice(1);
+  const entry = document.querySelector('.daily-check-in-task');
+  const dialog = document.querySelector('[aria-modal=true]');
+  window.pointsClaims = 0;
+  window.ticketClaims = 0;
+  window.finishCheckin = () => {
+    entry.querySelector('.badge').textContent = '已完成';
+    dialog.querySelector('.daily-check-in__title').textContent = '今日已签到';
+    dialog.querySelector('.daily-check-in__status').textContent = '已领取 500 积分，明天再来';
+    dialog.querySelector('.daily-check-in__rewards').style.display = 'none';
+  };
+  if (mode === 'already') window.finishCheckin();
+  entry.onclick = () => { dialog.style.display = 'block'; };
+  document.querySelector('#ticket').onclick = () => { window.ticketClaims += 1; };
+  document.querySelector('#points').onclick = () => {
+    window.pointsClaims += 1;
+    if (mode === 'captcha') {
+      const frame = document.createElement('iframe');
+      frame.id = 'tcaptcha_iframe_dy';
+      frame.srcdoc = '<p>fixture captcha</p>';
+      document.body.append(frame);
+    } else if (mode !== 'pending') {
+      setTimeout(window.finishCheckin, 80);
+    }
+  };
+</script>
+</html>

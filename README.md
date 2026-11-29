@@ -7,6 +7,7 @@
 ## 功能特性
 
 - 单账号签到（用户名/密码）
+- 适配新版每日签到弹窗，自动选择积分奖励；以“已完成”或“今日已签到”确认结果，出现验证码时再处理。
 - 服务器到期检查与自动续费（API Key 可选）
 - Telegram 通知
 - GitHub Actions 定时运行
@@ -50,6 +51,8 @@
 ## 本地验证
 
 使用 Python 3.11 安装 `requirements.txt` 后，运行 `python -m unittest discover -s tests -v`。workflow 清理逻辑测试还需要 Node.js，未安装时会跳过。测试不登录真实账号、不执行续费、不发送通知，也不删除真实 Actions 记录。
+
+本机安装 Chrome 后，设置 `RAINYUN_BROWSER_TESTS=1` 再运行上述命令，可额外验证本地页面的奖励选择、已签到和验证码交互。此测试使用静态页面，不访问真实账号。
 
 ## 项目结构（简化）
 
