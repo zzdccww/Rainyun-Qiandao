@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: "0 0 * * *"
 
+concurrency:
+  group: rainyun-checkin
+  cancel-in-progress: false
+
 jobs:
   run:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.cleanup_only }}
@@ -68,10 +72,9 @@ jobs:
               result = []
               for item in value.split(","):
                   item = item.strip()
-                  if not item:
-                      continue
-                  if item.isdigit():
-                      result.append(int(item))
+                  if not item.isdigit() or int(item) <= 0:
+                      raise SystemExit("RENEW_PRODUCT_IDS must contain positive IDs separated by commas")
+                  result.append(int(item))
               return result
 
           user = os.environ.get("RAINYUN_USER", "")

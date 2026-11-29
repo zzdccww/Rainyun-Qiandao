@@ -192,8 +192,8 @@ class MultiAccountRunner:
                         has_api_key=True,
                         whitelist_ids=whitelist_ids,
                         server_names=server_names,
-                        success=True,
-                        message="ok",
+                        success=result["success"],
+                        message="; ".join(result["errors"]) or "ok",
                         report=report,
                     )
                 )

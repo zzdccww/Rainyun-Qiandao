@@ -58,7 +58,9 @@ class RainyunAPI:
         user = self.config.display_name or self.config.rainyun_user
         prefix = f"用户 {user} " if user else ""
 
-        for attempt in range(1, self.max_retries + 1):
+        # 续期没有幂等键；响应丢失时重发 POST 可能再次扣除积分。
+        attempts = self.max_retries if method.upper() == "GET" else 1
+        for attempt in range(1, attempts + 1):
             try:
                 if method.upper() == "GET":
                     response = requests.get(url, headers=self.headers, timeout=self.request_timeout)
@@ -90,9 +92,12 @@ class RainyunAPI:
                 return result.get("data", {})
 
             except requests.RequestException as e:
-                # 网络层错误（连接超时、DNS 解析失败等），可以重试
+                if method.upper() != "GET":
+                    raise RainyunAPIError(
+                        "续期请求结果未知，未自动重试；请核对服务器到期时间和积分后再操作"
+                    ) from e
                 last_error = e
-                if attempt < self.max_retries:
+                if attempt < attempts:
                     logger.warning(f"{prefix}请求失败 (第 {attempt} 次): {e}，{self.retry_delay}s 后重试...")
                     time.sleep(self.retry_delay)
                 continue
@@ -145,7 +150,7 @@ class RainyunAPI:
 
         Args:
             server_id: 服务器 ID
-            days: 续费天数（默认 7 天 = 2258 积分）
+            days: 续费天数（默认 7 天，积分价格由服务器详情实时提供）
 
         Returns:
             续费结果
