@@ -261,3 +261,57 @@ class RewardBrowserTests(unittest.TestCase):
             page.handle_daily_reward(1000)
         self.assertEqual(self.driver.execute_script("return [pointsClaims, ticketClaims]"), [1, 0])
         captcha.assert_not_called()
+
+    def test_cap_shadow_button_claims_points_once_and_waits_for_completion(self):
+        page, captcha = self.make_page("cap-normal")
+        self.assertEqual(page.handle_daily_reward(1000)["status"], "signed")
+        self.assertEqual(self.driver.execute_script("return [pointsClaims, ticketClaims, capClicks]"), [1, 0, 1])
+        captcha.assert_not_called()
+
+    def test_cap_dialog_is_detected_before_delayed_widget_mounts(self):
+        page, captcha = self.make_page("cap-delayed")
+        self.assertEqual(page.handle_daily_reward(1000)["status"], "signed")
+        self.assertEqual(self.driver.execute_script("return [capMounted, capClicks]"), [True, 1])
+        captcha.assert_not_called()
+
+    def test_cap_disabled_div_is_not_clicked_until_enabled(self):
+        page, captcha = self.make_page("cap-disabled")
+        self.assertEqual(page.handle_daily_reward(1000)["status"], "signed")
+        self.assertEqual(self.driver.execute_script("return capClicks"), 1)
+        captcha.assert_not_called()
+
+    def test_cap_already_verifying_is_not_clicked_again(self):
+        page, captcha = self.make_page("cap-verifying")
+        self.assertEqual(page.handle_daily_reward(1000)["status"], "signed")
+        self.assertEqual(self.driver.execute_script("return capClicks"), 0)
+        captcha.assert_not_called()
+
+    def test_cap_error_fails_without_retrying_or_clicking_reward_again(self):
+        page, captcha = self.make_page("cap-error")
+        with self.assertRaisesRegex(RuntimeError, "Cap 人机验证失败"):
+            page.handle_daily_reward(1000)
+        self.assertEqual(self.driver.execute_script("return [pointsClaims, capClicks]"), [1, 0])
+        captcha.assert_not_called()
+
+    def test_cap_rejection_dialog_is_reported(self):
+        page, captcha = self.make_page("cap-rejected")
+        with self.assertRaisesRegex(RuntimeError, "被网站拒绝"):
+            page.handle_daily_reward(1000)
+        self.assertEqual(self.driver.execute_script("return [pointsClaims, capClicks]"), [1, 1])
+        captcha.assert_not_called()
+
+    def test_cap_verified_without_checkin_completion_is_not_success(self):
+        page, captcha = self.make_page("cap-done-pending")
+        page._CAP_VERIFICATION_WAIT_SECONDS = 0.6
+        with self.assertRaisesRegex(RuntimeError, "未确认签到完成"):
+            page.handle_daily_reward(1000)
+        self.assertEqual(self.driver.execute_script("return [pointsClaims, capClicks]"), [1, 1])
+        captcha.assert_not_called()
+
+    def test_cap_mount_timeout_is_reported_without_reclaiming(self):
+        page, captcha = self.make_page("cap-never-mounted")
+        page._CAP_VERIFICATION_WAIT_SECONDS = 0.1
+        with self.assertRaisesRegex(RuntimeError, "组件尚未加载"):
+            page.handle_daily_reward(1000)
+        self.assertEqual(self.driver.execute_script("return [pointsClaims, capClicks]"), [1, 0])
+        captcha.assert_not_called()

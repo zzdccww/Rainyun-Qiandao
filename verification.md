@@ -92,3 +92,13 @@
 线上验证 [Actions 46258185897](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46258185897) 成功：配置生成、Docker 构建、签到/续费检查和 cleanup job 均成功。业务日志确认检查到 1 台服务器，续费白名单为 `28815`，服务器剩余 13 天，超过 7 天阈值而跳过续期；没有执行扣费 POST。本次真实扣费续期尚未发生。
 
 部署需将 `RENEW_PRODUCT_IDS` 设为 `28815`，`AUTO_RENEW` 设为 `true`，`RENEW_THRESHOLD_DAYS` 设为 `7`；继续使用现有 API Key。回滚可撤销本次续期代码提交；如需先停用扣费，将 `AUTO_RENEW` 设为 `false`。回滚不会恢复已经扣除的积分。
+
+## Cap 人机验证（2026-11-30）
+
+[定时运行 46363485196](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46363485196) 登录成功，选择 500 积分后 15 秒内没有检测到旧腾讯 iframe 或完成状态，签到 0/1。服务器 28815 续费检查正常，剩余 12 天而跳过，Telegram 推送和清理旧记录均成功。
+
+实际页面确认选择积分后新增“人机验证”弹窗 `.cap-captcha-dialog`，内部异步挂载 `<cap-widget>`；组件按钮是 open Shadow DOM 内的 `.captcha-trigger[role=button]`。脚本此前只识别 `tcaptcha_iframe_dy`，漏掉了新组件。浏览器网络记录显示 Cap `/challenge`、`/redeem`，随后 `/user/reward/tasks` 请求均返回 200；页面显示“今日已签到 / 已领取 500 积分”，积分从 92086 增为 92586。观察到此结果时已完成签到，不能将后续已签到运行视作新脚本领取成功的证明。
+
+新增 Cap 弹窗识别与 Shadow DOM 标准按钮操作，最多等待 120 秒，以签到完成状态确认结果。组件延迟挂载时继续等待，禁用按钮和已在验证的组件不重复点击；验证失败、拒绝或超时均返回失败，不重复领取。保留腾讯验证码分支。
+
+新增 8 项真实 Chrome 静态页面测试，覆盖正常验证、延迟挂载、禁用按钮、验证中不重入、组件错误、网站拒绝、验证通过但签到未完成、组件不加载。完整 75 项测试通过。独立本地无头 Chrome 的官方组件测试收到 Cap `/challenge` HTTP 403（`Blocked`），未进行后续计算；这是隔离环境的真实访问拒绝，不能声称新代码已经完成线上自动领取。

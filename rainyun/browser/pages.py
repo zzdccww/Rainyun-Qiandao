@@ -5,7 +5,14 @@ import re
 import time
 from typing import Callable
 
-from selenium.common.exceptions import TimeoutException
+from selenium.common.exceptions import (
+    DetachedShadowRootException,
+    ElementClickInterceptedException,
+    NoSuchElementException,
+    NoSuchShadowRootException,
+    StaleElementReferenceException,
+    TimeoutException,
+)
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.wait import WebDriverWait
@@ -82,6 +89,7 @@ class LoginPage:
 class RewardPage:
     _DAILY_SIGN_DONE_PATTERNS = ("已完成", "今日已签到")
     _DAILY_SIGN_DONE_WAIT_SECONDS = 10
+    _CAP_VERIFICATION_WAIT_SECONDS = 120
 
     def __init__(self, ctx: RuntimeContext, captcha_handler: CaptchaHandler) -> None:
         self.ctx = ctx
@@ -116,12 +124,66 @@ class RewardPage:
             frames = driver.find_elements(By.ID, "tcaptcha_iframe_dy")
             if any(frame.is_displayed() for frame in frames):
                 return "captcha"
+            if any(
+                dialog.is_displayed()
+                for dialog in driver.find_elements(*XPATH_CONFIG["CAPTCHA_CAP_DIALOG"])
+            ):
+                return "cap"
             return False
 
         try:
             return self.ctx.wait.until(outcome)
         except TimeoutException as exc:
             raise RuntimeError("选择积分奖励后未检测到签到完成或验证码，奖励可能未领取") from exc
+
+    def _handle_cap_verification(self) -> None:
+        """操作网站提供的 Cap 按钮，等待网站自身验证和领取回调完成。"""
+        user_label = self.ctx.config.display_name or self.ctx.config.rainyun_user
+        clicked = False
+        last_state = "组件尚未加载"
+
+        def completed(driver):
+            nonlocal clicked, last_state
+            if self._detect_daily_sign_done_pattern():
+                return True
+            if any(
+                error.is_displayed()
+                for error in driver.find_elements(*XPATH_CONFIG["CAPTCHA_ERROR_DIALOG"])
+            ):
+                raise RuntimeError("Cap 人机验证或领取请求被网站拒绝，签到未完成")
+            for widget in driver.find_elements(*XPATH_CONFIG["CAPTCHA_CAP_WIDGET"]):
+                try:
+                    if not widget.is_displayed():
+                        continue
+                    root = widget.shadow_root
+                    state = root.find_element(*XPATH_CONFIG["CAPTCHA_CAP_STATE"]).get_attribute("data-state")
+                    if state == "error":
+                        raise RuntimeError("Cap 人机验证失败，签到未完成")
+                    if state in ("verifying", "done"):
+                        last_state = "正在验证" if state == "verifying" else "验证完成，等待签到结果"
+                        continue
+                    trigger = root.find_element(*XPATH_CONFIG["CAPTCHA_CAP_TRIGGER"])
+                    if not clicked and trigger.is_displayed() and trigger.get_attribute("disabled") is None:
+                        trigger.click()
+                        clicked = True
+                        last_state = "已点击验证，等待结果"
+                        logger.info(f"用户 {user_label} 点击 Cap 人机验证按钮")
+                except (
+                    NoSuchElementException,
+                    NoSuchShadowRootException,
+                    DetachedShadowRootException,
+                    ElementClickInterceptedException,
+                    StaleElementReferenceException,
+                ):
+                    # 弹窗打开后组件才挂载；成功时组件也可能在本次轮询中被移除。
+                    continue
+            return False
+
+        logger.info(f"用户 {user_label} 检测到 Cap 人机验证，等待组件加载及网站验证")
+        try:
+            WebDriverWait(self.ctx.driver, self._CAP_VERIFICATION_WAIT_SECONDS, poll_frequency=0.5).until(completed)
+        except TimeoutException as exc:
+            raise RuntimeError(f"Cap 人机验证超时（{last_state}），未确认签到完成") from exc
 
     def handle_daily_reward(self, start_points: int) -> dict:
         user_label = self.ctx.config.display_name or self.ctx.config.rainyun_user
@@ -163,7 +225,10 @@ class RewardPage:
         except TimeoutException as exc:
             raise RuntimeError("未找到可领取的每日签到积分奖励") from exc
 
-        if self._wait_reward_outcome() == "captcha":
+        outcome = self._wait_reward_outcome()
+        if outcome == "cap":
+            self._handle_cap_verification()
+        elif outcome == "captcha":
             logger.info(f"用户 {user_label} 积分奖励触发验证码")
             try:
                 self.ctx.wait.until(

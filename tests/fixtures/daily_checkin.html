@@ -31,11 +31,59 @@
   const dialog = document.querySelector('[aria-modal=true]');
   window.pointsClaims = 0;
   window.ticketClaims = 0;
+  window.capClicks = 0;
+  window.capMounted = false;
   window.finishCheckin = () => {
     entry.querySelector('.badge').textContent = '已完成';
     dialog.querySelector('.daily-check-in__title').textContent = '今日已签到';
     dialog.querySelector('.daily-check-in__status').textContent = '已领取 500 积分，明天再来';
     dialog.querySelector('.daily-check-in__rewards').style.display = 'none';
+    document.querySelector('#cap-dialog')?.remove();
+  };
+  window.showCap = () => {
+    const capDialog = document.createElement('div');
+    capDialog.id = 'cap-dialog';
+    capDialog.setAttribute('role', 'dialog');
+    capDialog.setAttribute('aria-modal', 'true');
+    capDialog.innerHTML = '<div class="cap-captcha-dialog"><h5>人机验证</h5></div>';
+    document.body.append(capDialog);
+    if (mode === 'cap-never-mounted') return;
+    const mount = () => {
+      const widget = document.createElement('cap-widget');
+      const shadow = widget.attachShadow({mode: 'open'});
+      shadow.innerHTML = '<div class="captcha"><div class="captcha-trigger" role="button" tabindex="0">点击验证</div></div>';
+      const state = shadow.querySelector('.captcha');
+      const trigger = shadow.querySelector('.captcha-trigger');
+      if (mode === 'cap-disabled') {
+        trigger.setAttribute('disabled', 'true');
+        setTimeout(() => trigger.removeAttribute('disabled'), 150);
+      }
+      if (mode === 'cap-verifying') {
+        state.dataset.state = 'verifying';
+        setTimeout(window.finishCheckin, 150);
+      }
+      if (mode === 'cap-error') state.dataset.state = 'error';
+      trigger.onclick = () => {
+        window.capClicks += 1;
+        if (trigger.hasAttribute('disabled')) throw new Error('disabled Cap clicked');
+        trigger.setAttribute('disabled', 'true');
+        state.dataset.state = 'verifying';
+        if (mode === 'cap-rejected') {
+          const error = document.createElement('div');
+          error.className = 'swal2-popup swal2-icon-error';
+          error.textContent = '验证失败';
+          capDialog.remove();
+          document.body.append(error);
+        } else if (mode === 'cap-done-pending') {
+          state.dataset.state = 'done';
+        } else {
+          setTimeout(window.finishCheckin, 150);
+        }
+      };
+      capDialog.querySelector('.cap-captcha-dialog').append(widget);
+      window.capMounted = true;
+    };
+    setTimeout(mount, mode === 'cap-delayed' ? 150 : 0);
   };
   if (mode === 'already') window.finishCheckin();
   entry.onclick = () => { dialog.style.display = 'block'; };
@@ -47,6 +95,8 @@
       frame.id = 'tcaptcha_iframe_dy';
       frame.srcdoc = '<p>fixture captcha</p>';
       document.body.append(frame);
+    } else if (mode.startsWith('cap-')) {
+      window.showCap();
     } else if (mode !== 'pending') {
       setTimeout(window.finishCheckin, 80);
     }

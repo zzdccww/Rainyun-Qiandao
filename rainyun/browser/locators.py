@@ -15,6 +15,11 @@ XPATH_CONFIG = {
         " and .//span[contains(concat(' ', normalize-space(@class), ' '), ' daily-check-in__amount ')"
         " and contains(normalize-space(.), '积分')]]",
     ),
+    "CAPTCHA_CAP_DIALOG": (By.CSS_SELECTOR, ".cap-captcha-dialog"),
+    "CAPTCHA_CAP_WIDGET": (By.CSS_SELECTOR, ".cap-captcha-dialog cap-widget"),
+    "CAPTCHA_CAP_STATE": (By.CSS_SELECTOR, ".captcha"),
+    "CAPTCHA_CAP_TRIGGER": (By.CSS_SELECTOR, ".captcha-trigger[role='button']"),
+    "CAPTCHA_ERROR_DIALOG": (By.CSS_SELECTOR, ".swal2-popup.swal2-icon-error"),
     # 验证码相关定位符统一为 (By, selector) 结构，避免 ID/XPath 混用
     "CAPTCHA_SUBMIT": (By.XPATH, "//div[@id='tcStatus']/div[2]/div[2]/div/div"),
     "CAPTCHA_RELOAD": (By.ID, "reload"),
