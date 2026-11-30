@@ -24,7 +24,7 @@ jobs:
       TZ: Asia/Shanghai
       DATA_PATH: data/config.json
       CHROME_LOW_MEMORY: "false"
-      CHROME_HEADLESS_MODE: "new"
+      CHROME_HEADLESS_MODE: "false"
       CHROMEDRIVER_LOG_PATH: "/logs/chromedriver.log"
       LOG_LEVEL: INFO
     steps:
@@ -124,7 +124,7 @@ jobs:
       - name: Run scheduled job in Docker
         run: |
           mkdir -p logs
-          docker run --rm \
+          docker run --rm --entrypoint xvfb-run \
             -e TZ="$TZ" \
             -e DATA_PATH="/app/data/config.json" \
             -e CHROME_LOW_MEMORY="$CHROME_LOW_MEMORY" \
@@ -134,7 +134,7 @@ jobs:
             -e CRON_MODE="false" \
             -v "$GITHUB_WORKSPACE/data:/app/data" \
             -v "$GITHUB_WORKSPACE/logs:/logs" \
-            rainyun-qiandao:gha
+            rainyun-qiandao:gha -a -s "-screen 0 1920x1080x24 -nolisten tcp" /app/entrypoint.sh
 
       - name: Output chromedriver log on failure
         if: failure()

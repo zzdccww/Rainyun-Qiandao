@@ -53,6 +53,7 @@
 - 也可在 Actions 页面手动触发 workflow_dispatch。
 - 当前 workflow 采用 **Docker 方式运行**：镜像由仓库内 Dockerfile 构建，单次运行后退出。
 - 同一仓库的本 workflow 串行运行，手动测试与定时任务重叠时排队等待，不中断正在执行的任务。
+- Actions 中的 Chromium 在 Xvfb 虚拟显示器内运行（`CHROME_HEADLESS_MODE=false`）。Cap 验证依赖原生浏览器环境，因此已移除旧的 `stealth.min.js` 注入。Docker 镜像包含 `xvfb` 和 `xauth`；workflow 使用 `xvfb-run` 启动入口脚本，无需桌面或人工开启窗口。
 - 签到或配置了 API Key 的续费检查失败时，任务返回非零退出码，Actions 会显示失败；未配置 API Key 的续费跳过不算失败。
 - 每次运行结束后自动删除本 workflow 中超过 7 天的已完成 Actions 记录（包括其日志和产物），保留当前任务和正在运行的任务。保留天数可通过 `.github/workflows/rainyun.yml` 中的 `ACTIONS_RETENTION_DAYS` 修改；清理失败不会影响签到结果。
 - 手动触发时可勾选 `cleanup_only`，仅清理旧记录，跳过签到、续费和通知。

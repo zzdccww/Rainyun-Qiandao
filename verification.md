@@ -102,3 +102,11 @@
 新增 Cap 弹窗识别与 Shadow DOM 标准按钮操作，最多等待 120 秒，以签到完成状态确认结果。组件延迟挂载时继续等待，禁用按钮和已在验证的组件不重复点击；验证失败、拒绝或超时均返回失败，不重复领取。保留腾讯验证码分支。
 
 新增 8 项真实 Chrome 静态页面测试，覆盖正常验证、延迟挂载、禁用按钮、验证中不重入、组件错误、网站拒绝、验证通过但签到未完成、组件不加载。完整 75 项测试通过。独立本地无头 Chrome 的官方组件测试收到 Cap `/challenge` HTTP 403（`Blocked`），未进行后续计算；这是隔离环境的真实访问拒绝，不能声称新代码已经完成线上自动领取。
+
+在临时分支 `test/cap-widget-2026-11-30` 用同一生产 Docker 进行不登录、不签到、不续期的官方组件对照：
+
+- [无头 Chrome + 旧注入 46371013140](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46371013140)：`/challenge` 返回 403 Blocked。
+- [Xvfb + 旧注入 46371617171](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46371617171)：`/challenge` 返回 200，但随后环境检测 `instr_timeout`。
+- [Xvfb + 原生浏览器 46372368082](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46372368082)：约 3.07 秒完成验证，`/challenge`、`/redeem` 返回 200。没有登录、提交签到请求、使用返回 token 或扣费。
+
+因此 Actions 改为 Xvfb 中的原生 Chromium，Docker 安装 xvfb/xauth，workflow 使用 `xvfb-run` 启动正式入口；移除旧脚本注入与镜像内的脚本文件。其他部署方式保留既有 headless 选项；使用新 Cap 时应提供显示器并设置 `CHROME_HEADLESS_MODE=false`。

@@ -41,7 +41,6 @@ class BrowserSession:
 
     def start(self) -> tuple[WebDriver, WebDriverWait, str]:
         driver = self._init_selenium()
-        self._apply_stealth(driver)
         wait = WebDriverWait(driver, self.config.timeout)
         temp_dir = tempfile.mkdtemp(prefix="rainyun-")
         self.driver = driver
@@ -64,7 +63,9 @@ class BrowserSession:
             ops.add_experimental_option("detach", True)
         if self.linux:
             headless_mode = os.environ.get("CHROME_HEADLESS_MODE")
-            if headless_mode == "new":
+            if headless_mode == "false":
+                pass  # 生产 Actions 通过 Xvfb 提供显示器，保留 Chromium 原生环境。
+            elif headless_mode == "new":
                 ops.add_argument("--headless=new")
             else:
                 ops.add_argument("--headless")
@@ -165,8 +166,3 @@ class BrowserSession:
                 options=ops,
             )
         return webdriver.Chrome(service=Service("chromedriver.exe"), options=ops)
-
-    def _apply_stealth(self, driver: WebDriver) -> None:
-        with open("stealth.min.js", mode="r") as f:
-            js = f.read()
-        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": js})
