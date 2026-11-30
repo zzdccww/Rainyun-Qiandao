@@ -112,3 +112,7 @@
 因此 Actions 改为 Xvfb 中的原生 Chromium，Docker 安装 xvfb/xauth，workflow 使用 `xvfb-run` 启动正式入口；移除旧脚本注入与镜像内的脚本文件。其他部署方式保留既有 headless 选项；使用新 Cap 时应提供显示器并设置 `CHROME_HEADLESS_MODE=false`。
 
 完整回归增加浏览器模式测试后为 76 项，全部通过。首次正式启动测试 [46374696975](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46374696975) 卡在直接作为容器主进程的 Xvfb 启动阶段，尚未进入程序或登录，已主动取消取日志。加入 Docker `--init` 处理进程信号，并将 Xvfb 错误输出到 stderr、业务步骤限定 10 分钟后，[完全相同启动命令的探针 46377251667](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46377251667) 成功，约 3.65 秒完成 Cap 验证并正常退出。
+
+最终正式运行 [46377676351](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46377676351) 使用提交 `1b3d9c9`，构建、账号任务和清理均成功。北京时间 15:59 的日志确认登录成功，今日已签到，积分 92586，本次增加 0；签到 1/1、续费检查 1/1，服务器剩余 12 天而跳过续期，Telegram 推送成功，保留 7 天、删除 0 条历史记录。
+
+发布已完成，真实 Cap 组件在 Actions 的验证已通过；由于当天奖励已在浏览器检查中领取，最新正式任务验证的是已签到分支，完整未签到领取仍须下一次每日任务确认。旧实现保留在既有 legacy 分支，回滚环境变更会恢复此前不能适配 Cap 的无头/注入组合；临时探针分支没有合入 main。
