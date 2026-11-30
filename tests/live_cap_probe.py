@@ -27,7 +27,8 @@ if os.environ.get("CHROME_BIN"):
 service = Service(os.environ["CHROMEDRIVER_PATH"]) if os.environ.get("CHROMEDRIVER_PATH") else Service()
 driver = webdriver.Chrome(service=service, options=options)
 try:
-    BrowserSession(Config.from_env({}), debug=False, linux=True)._apply_stealth(driver)
+    if os.environ.get("CAP_PROBE_STEALTH") == "true":
+        BrowserSession(Config.from_env({}), debug=False, linux=True)._apply_stealth(driver)
     driver.set_script_timeout(45)
     driver.get("https://app.rainyun.com/auth/login")
     mounted = driver.execute_async_script("""
@@ -96,7 +97,7 @@ try:
     errors = [
         item["message"][:600]
         for item in driver.get_log("browser")
-        if "[cap worker]" in item["message"] or "WebAssembly" in item["message"]
+        if item.get("level") == "SEVERE" or "[cap worker]" in item["message"] or "WebAssembly" in item["message"]
     ]
     print(json.dumps({"network": events, "worker_errors": errors}, ensure_ascii=False))
     if outcome != "done":
