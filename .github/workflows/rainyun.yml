@@ -25,9 +25,9 @@ jobs:
         run: docker build -t rainyun-cap-probe .
       - name: Test official Cap widget without login or check-in
         run: |
-          docker run --rm --entrypoint sh -e CAP_PROBE_HEADED=true \
+          docker run --rm --init --entrypoint xvfb-run -e CAP_PROBE_HEADED=true \
             -v "$GITHUB_WORKSPACE/tests/live_cap_probe.py:/app/tests/live_cap_probe.py:ro" \
-            rainyun-cap-probe -c 'apt-get update -qq && apt-get install -y --no-install-recommends xvfb xauth > /tmp/xvfb-install.log && xvfb-run -a python -X utf8 /app/tests/live_cap_probe.py'
+            rainyun-cap-probe -a -e /dev/stderr -s "-screen 0 1920x1080x24 -nolisten tcp" python -X utf8 /app/tests/live_cap_probe.py
 
   run:
     if: false

@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y \
     cron \
     chromium \
     chromium-driver \
+    xvfb \
+    xauth \
     libglib2.0-0 \
     libnss3 \
     libfontconfig1 \
