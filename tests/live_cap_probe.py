@@ -16,7 +16,8 @@ from rainyun.config import Config
 
 
 options = webdriver.ChromeOptions()
-options.add_argument("--headless=new")
+if os.environ.get("CAP_PROBE_HEADED") != "true":
+    options.add_argument("--headless=new")
 options.add_argument("--no-sandbox")
 options.add_argument("--disable-dev-shm-usage")
 options.add_argument("--window-size=1280,900")
