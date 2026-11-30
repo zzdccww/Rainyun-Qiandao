@@ -15,8 +15,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  cap_probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Docker image
+        run: docker build -t rainyun-cap-probe .
+      - name: Test official Cap widget without login or check-in
+        run: |
+          docker run --rm --entrypoint python \
+            -v "$GITHUB_WORKSPACE/tests/live_cap_probe.py:/app/tests/live_cap_probe.py:ro" \
+            rainyun-cap-probe -X utf8 /app/tests/live_cap_probe.py
+
   run:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.cleanup_only }}
+    if: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -150,7 +164,7 @@ jobs:
   cleanup:
     name: Clean up old workflow runs
     needs: run
-    if: always()
+    if: false
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
