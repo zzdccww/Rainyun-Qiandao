@@ -122,9 +122,10 @@ jobs:
           docker build -t rainyun-qiandao:gha .
 
       - name: Run scheduled job in Docker
+        timeout-minutes: 10
         run: |
           mkdir -p logs
-          docker run --rm --entrypoint xvfb-run \
+          docker run --rm --init --entrypoint xvfb-run \
             -e TZ="$TZ" \
             -e DATA_PATH="/app/data/config.json" \
             -e CHROME_LOW_MEMORY="$CHROME_LOW_MEMORY" \
@@ -134,7 +135,7 @@ jobs:
             -e CRON_MODE="false" \
             -v "$GITHUB_WORKSPACE/data:/app/data" \
             -v "$GITHUB_WORKSPACE/logs:/logs" \
-            rainyun-qiandao:gha -a -s "-screen 0 1920x1080x24 -nolisten tcp" /app/entrypoint.sh
+            rainyun-qiandao:gha -a -e /dev/stderr -s "-screen 0 1920x1080x24 -nolisten tcp" /app/entrypoint.sh
 
       - name: Output chromedriver log on failure
         if: failure()

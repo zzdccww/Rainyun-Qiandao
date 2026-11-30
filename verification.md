@@ -110,3 +110,5 @@
 - [Xvfb + 原生浏览器 46372368082](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46372368082)：约 3.07 秒完成验证，`/challenge`、`/redeem` 返回 200。没有登录、提交签到请求、使用返回 token 或扣费。
 
 因此 Actions 改为 Xvfb 中的原生 Chromium，Docker 安装 xvfb/xauth，workflow 使用 `xvfb-run` 启动正式入口；移除旧脚本注入与镜像内的脚本文件。其他部署方式保留既有 headless 选项；使用新 Cap 时应提供显示器并设置 `CHROME_HEADLESS_MODE=false`。
+
+完整回归增加浏览器模式测试后为 76 项，全部通过。首次正式启动测试 [46374696975](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46374696975) 卡在直接作为容器主进程的 Xvfb 启动阶段，尚未进入程序或登录，已主动取消取日志。加入 Docker `--init` 处理进程信号，并将 Xvfb 错误输出到 stderr、业务步骤限定 10 分钟后，[完全相同启动命令的探针 46377251667](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46377251667) 成功，约 3.65 秒完成 Cap 验证并正常退出。
