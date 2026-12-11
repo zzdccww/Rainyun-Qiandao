@@ -124,3 +124,5 @@
 [官方组件探针 48705192717](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48705192717) 使用生产 Docker 和原生 Chromium，不登录、不签到、不续费。Cap `/challenge` 返回 200、`/redeem` 返回 204，组件在约 5.77 秒后明确返回 `instr_blocked` / `Instrumentation blocked (automated_browser)`。探针中的未登录用户接口 403 没有证据表明它导致此 Cap 拒绝。
 
 Selenium 启用 Chrome 浏览器控制台日志；Cap 组件明确报告 `automated_browser` 时立即失败并说明平台拒绝自动化浏览器，避免继续等待 120 秒。新增单元测试模拟该组件错误。完整本地测试 77 项通过，12 项真实 Chrome 用例因未设置 `RAINYUN_BROWSER_TESTS=1` 而跳过；源码编译和 `git diff --check` 通过。该改动能准确报告故障，不能让当前被平台拒绝的自动化签到成功，也没有尝试规避平台检测。
+
+正式验证运行 [48707910319](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48707910319) 确认改动已部署：Docker 构建和 cleanup job 成功；账号任务按预期以退出码 1 结束。日志确认登录成功并选择 500 积分后，Cap 在约 3 秒内报出 `instr_blocked: automated_browser`，签到结果为 `0/1`，没有继续等待 120 秒。续费检查正常，目标服务器剩余 8 天、超过 7 天阈值，因此跳过且未扣积分；Telegram 通知成功。线上结果确认故障原因与诊断日志，签到仍受平台拒绝自动化限制。
