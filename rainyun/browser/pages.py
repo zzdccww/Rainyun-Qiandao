@@ -91,6 +91,19 @@ class RewardPage:
     _DAILY_SIGN_DONE_WAIT_SECONDS = 10
     _CAP_VERIFICATION_WAIT_SECONDS = 120
 
+    @staticmethod
+    def _cap_automation_blocked(driver) -> bool:
+        """检查 Cap 是否明确报告拒绝自动化浏览器。"""
+        try:
+            entries = driver.get_log("browser")
+        except Exception:
+            return False
+        return any(
+            "instr_blocked" in str(entry.get("message", "")).lower()
+            and "automated_browser" in str(entry.get("message", "")).lower()
+            for entry in entries
+        )
+
     def __init__(self, ctx: RuntimeContext, captcha_handler: CaptchaHandler) -> None:
         self.ctx = ctx
         self.captcha_handler = captcha_handler
@@ -146,6 +159,10 @@ class RewardPage:
             nonlocal clicked, last_state
             if self._detect_daily_sign_done_pattern():
                 return True
+            if clicked and self._cap_automation_blocked(driver):
+                raise RuntimeError(
+                    "Cap 已拒绝当前自动化浏览器（instr_blocked: automated_browser），签到未完成"
+                )
             if any(
                 error.is_displayed()
                 for error in driver.find_elements(*XPATH_CONFIG["CAPTCHA_ERROR_DIALOG"])

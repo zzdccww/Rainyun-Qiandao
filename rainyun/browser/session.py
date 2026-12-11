@@ -58,6 +58,7 @@ class BrowserSession:
 
     def _init_selenium(self) -> WebDriver:
         ops = Options()
+        ops.set_capability("goog:loggingPrefs", {"browser": "ALL"})
         ops.add_argument("--no-sandbox")
         if self.debug:
             ops.add_experimental_option("detach", True)

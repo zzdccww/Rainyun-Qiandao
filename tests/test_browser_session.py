@@ -21,6 +21,10 @@ class BrowserEnvironmentTests(unittest.TestCase):
                 driver, _, _ = session.start()
                 args = chrome.call_args.kwargs["options"].arguments
                 self.assertEqual([arg for arg in args if arg.startswith("--headless")], [headless] if headless else [])
+                self.assertEqual(
+                    chrome.call_args.kwargs["options"].capabilities["goog:loggingPrefs"],
+                    {"browser": "ALL"},
+                )
                 driver.execute_cdp_cmd.assert_not_called()
                 session.close()
                 driver.quit.assert_called_once()

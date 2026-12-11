@@ -2,7 +2,7 @@ import unittest
 import os
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
@@ -196,6 +196,61 @@ class RewardPageTests(unittest.TestCase):
         self.assertEqual(result["status"], "signed")
         self.assertIsNone(result["current_points"])
         self.assertIsNone(result["earned"])
+
+    def test_cap_automation_block_is_reported_without_waiting_for_timeout(self):
+        page, _, _ = self.make_page()
+        state = SimpleNamespace(get_attribute=Mock(return_value="idle"))
+        driver_state = {"clicked": False}
+
+        class Trigger:
+            def is_displayed(self):
+                return True
+
+            def get_attribute(self, name):
+                return None
+
+            def click(self):
+                driver_state["clicked"] = True
+                state.get_attribute.return_value = "verifying"
+
+        trigger = Trigger()
+
+        class ShadowRoot:
+            def find_element(self, by, selector):
+                if (by, selector) == XPATH_CONFIG["CAPTCHA_CAP_STATE"]:
+                    return state
+                if (by, selector) == XPATH_CONFIG["CAPTCHA_CAP_TRIGGER"]:
+                    return trigger
+                raise AssertionError(f"unexpected Cap locator: {(by, selector)}")
+
+        widget = SimpleNamespace(is_displayed=lambda: True, shadow_root=ShadowRoot())
+        driver = page.ctx.driver
+        driver.find_elements = lambda by, selector: (
+            [widget]
+            if (by, selector) == XPATH_CONFIG["CAPTCHA_CAP_WIDGET"]
+            else []
+        )
+        driver.get_log = lambda log_type: (
+            [{"message": "[cap worker] [instr_blocked] Instrumentation blocked (automated_browser)"}]
+            if driver_state["clicked"]
+            else []
+        )
+
+        class TwoPollWait:
+            def __init__(self, driver, timeout, poll_frequency):
+                self.driver = driver
+
+            def until(self, condition):
+                for _ in range(2):
+                    result = condition(self.driver)
+                    if result:
+                        return result
+                raise TimeoutException("fixture did not reach expected state")
+
+        with patch("rainyun.browser.pages.WebDriverWait", TwoPollWait):
+            with self.assertRaisesRegex(RuntimeError, "instr_blocked: automated_browser"):
+                page._handle_cap_verification()
+        self.assertTrue(driver_state["clicked"])
 
 
 @unittest.skipUnless(os.environ.get("RAINYUN_BROWSER_TESTS") == "1", "set RAINYUN_BROWSER_TESTS=1 to run Chrome fixtures")

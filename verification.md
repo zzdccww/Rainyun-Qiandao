@@ -116,3 +116,11 @@
 最终正式运行 [46377676351](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/46377676351) 使用提交 `1b3d9c9`，构建、账号任务和清理均成功。北京时间 15:59 的日志确认登录成功，今日已签到，积分 92586，本次增加 0；签到 1/1、续费检查 1/1，服务器剩余 12 天而跳过续期，Telegram 推送成功，保留 7 天、删除 0 条历史记录。
 
 发布已完成，真实 Cap 组件在 Actions 的验证已通过；由于当天奖励已在浏览器检查中领取，最新正式任务验证的是已签到分支，完整未签到领取仍须下一次每日任务确认。旧实现保留在既有 legacy 分支，回滚环境变更会恢复此前不能适配 Cap 的无头/注入组合；临时探针分支没有合入 main。
+
+## Cap 自动化浏览器拒绝排查（2026-12-11）
+
+[正式运行 48700858803](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48700858803) 登录成功并选择 500 积分，随后 Cap 保持“正在验证”至 120 秒超时，签到 `0/1`。续费检查成功；目标服务器剩余 8 天，超过 7 天阈值，因此跳过续费、没有扣除续期积分。Telegram 通知成功。
+
+[官方组件探针 48705192717](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48705192717) 使用生产 Docker 和原生 Chromium，不登录、不签到、不续费。Cap `/challenge` 返回 200、`/redeem` 返回 204，组件在约 5.77 秒后明确返回 `instr_blocked` / `Instrumentation blocked (automated_browser)`。探针中的未登录用户接口 403 没有证据表明它导致此 Cap 拒绝。
+
+Selenium 启用 Chrome 浏览器控制台日志；Cap 组件明确报告 `automated_browser` 时立即失败并说明平台拒绝自动化浏览器，避免继续等待 120 秒。新增单元测试模拟该组件错误。完整本地测试 77 项通过，12 项真实 Chrome 用例因未设置 `RAINYUN_BROWSER_TESTS=1` 而跳过；源码编译和 `git diff --check` 通过。该改动能准确报告故障，不能让当前被平台拒绝的自动化签到成功，也没有尝试规避平台检测。
