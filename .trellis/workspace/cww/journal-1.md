@@ -32,7 +32,7 @@
 
 ### Next Steps
 
-- 正式验证运行 `48707910319` 已确认当时配置会在约 3 秒内报告 `instr_blocked: automated_browser`。2026-12-12 后续上游配置探针 `48919945169` 已通过组件验证，修正此前“只能等待平台支持”的结论；详细证据和正式签到验收进度见 [verification.md](../../../verification.md)。
+- 正式验证运行 `48707910319` 已确认当时配置会在约 3 秒内报告 `instr_blocked: automated_browser`。2026-12-12 上游配置探针及正式运行 `48920678088` 已通过，完成真实签到和 500 积分到账，修正此前“只能等待平台支持”的结论。详细证据见 [verification.md](../../../verification.md)。
 
 
 ## Session 2: 确认 Cap 拒绝诊断线上生效
@@ -60,4 +60,36 @@
 
 ### Next Steps
 
-- 2026-12-12 上游 ChromeDriver 配置已通过官方组件探针；后续以正式未签到任务的完成状态和积分到账验收，不能仅以组件通过判定签到成功。见 [verification.md](../../../verification.md)。
+- 2026-12-12 正式未签到任务已验证成功：签到 `1/1`、到账 500 积分。后续仍以业务完成状态和积分结果验收，不能仅以组件通过判定签到成功。见 [verification.md](../../../verification.md)。
+
+
+## Session 3: 修复 Cap 签到并验证 500 积分到账
+<!-- trellis-session: v=3 fp=d4842dbb04005746 -->
+
+**Date**: 2026-12-12
+**Task**: 修复 Cap 签到并验证 500 积分到账
+**Branch**: `main`
+
+### Summary
+
+对照上游后确认仅调整窗口和节流仍被拒绝，ChromeDriver 兼容设置可通过 Cap。已推送 main，并在正式未签到运行 48920678088 完成 500 积分领取；修正此前只能等待平台支持的结论。详细证据见 [verification.md](../../../verification.md)。
+Topics: [README.md](../../../README.md)
+
+### Main Changes
+
+- Linux 有头模式采用上游驱动设置、标记清理和后台调度配置；保留签到业务完成校验和原有窗口参数改动。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `47c8a52` | fix: restore Cap check-in with ChromeDriver compatibility settings |
+
+### Testing
+
+- 完整 unittest 79 项全部通过，包含真实 Chrome 用例；compileall 和 git diff --check 通过。
+- 正式 Actions 48920678088：签到 1/1，余额 96648→97148；28815 剩余时间超过 7 天阈值而跳过扣费；通知及历史清理成功。
+
+### Next Steps
+
+- 按北京时间每天 09:00 的现有 workflow 继续执行；验收需看签到完成状态和积分到账。
