@@ -181,6 +181,8 @@ class RewardPage:
                         continue
                     trigger = root.find_element(*XPATH_CONFIG["CAPTCHA_CAP_TRIGGER"])
                     if not clicked and trigger.is_displayed() and trigger.get_attribute("disabled") is None:
+                        # Keep CPU available for the instrumentation iframe while solving PoW.
+                        driver.execute_script("arguments[0].setAttribute('data-cap-worker-count', '2');", widget)
                         trigger.click()
                         clicked = True
                         last_state = "已点击验证，等待结果"

@@ -126,3 +126,16 @@
 Selenium 启用 Chrome 浏览器控制台日志；Cap 组件明确报告 `automated_browser` 时立即失败并说明平台拒绝自动化浏览器，避免继续等待 120 秒。新增单元测试模拟该组件错误。完整本地测试 77 项通过，12 项真实 Chrome 用例因未设置 `RAINYUN_BROWSER_TESTS=1` 而跳过；源码编译和 `git diff --check` 通过。该改动能准确报告故障，不能让当前被平台拒绝的自动化签到成功，也没有尝试规避平台检测。
 
 正式验证运行 [48707910319](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48707910319) 确认改动已部署：Docker 构建和 cleanup job 成功；账号任务按预期以退出码 1 结束。日志确认登录成功并选择 500 积分后，Cap 在约 3 秒内报出 `instr_blocked: automated_browser`，签到结果为 `0/1`，没有继续等待 120 秒。续费检查正常，目标服务器剩余 8 天、超过 7 天阈值，因此跳过且未扣积分；Telegram 通知成功。线上结果确认故障原因与诊断日志，签到仍受平台拒绝自动化限制。
+
+## Cap 浏览器兼容配置修复（2026-12-12）
+
+### 当前结论
+
+此前 `automated_browser` 只证明当时的浏览器配置被拒绝，不能据此断定其他 Selenium 配置均不可用。参考 [Rainyun-QingLong 提交 754eb8a](https://github.com/LMTXQ/Rainyun-QingLong/blob/754eb8a59bf008629439c2a70e4d84340ae96f94/RainYun/RainYun.py#L1122-L1254)，其“干净模式”包含自动化开关排除及 ChromeDriver 标记清理，和此前项目仅使用 Xvfb 的配置有实质区别。
+
+- [对照运行 48919332836](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48919332836)：当前配置约 3.11 秒、调整窗口/节流/worker 后约 2.06 秒，均返回 `instr_blocked: automated_browser`。两组均为 Chromium 156、4 核、1920×1080 虚拟屏幕，且 `navigator.webdriver=true`。因此窗口和调度调整本身没有解决拒绝。
+- [上游配置运行 48919945169](https://github.com/zzdccww/Rainyun-Qiandao/actions/runs/48919945169)：相同生产 Docker，采用上游配置后官方 Cap 组件约 4.65 秒完成，`error=null`。探针没有登录、请求签到奖励或使用返回 token；它证明此配置能通过组件验证，尚不能代替正式签到验收。
+
+Linux 有头模式现采用该组 ChromeDriver 设置、1280×900 窗口、后台节流禁用及新文档标记清理；不替换原生 API 或 UA，也不加载完整 stealth 脚本。Cap 按钮仍由 Selenium 标准点击，启动前设置 2 个 worker；仍需看到每日签到完成，拒绝或失败不重试领取。配置脚本失败会关闭浏览器并报告启动失败。其他浏览器模式维持既有行为。
+
+设置 `RAINYUN_BROWSER_TESTS=1` 后完整 unittest 79 项全部通过，包含真实 Chrome 的标记清理及原生函数保留验证、Cap 页面回归、续费和 Actions 清理测试。源码编译和 `git diff --check` 通过。无需新增 Secrets、依赖或迁移，现有 workflow 会重新构建镜像；撤销本次代码提交可回滚浏览器设置。正式未签到领取结果待本次发布后确认。

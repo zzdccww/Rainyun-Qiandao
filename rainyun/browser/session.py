@@ -41,12 +41,40 @@ class BrowserSession:
 
     def start(self) -> tuple[WebDriver, WebDriverWait, str]:
         driver = self._init_selenium()
+        if self.linux and os.environ.get("CHROME_HEADLESS_MODE") == "false":
+            try:
+                self._configure_driver_documents(driver)
+            except Exception:
+                driver.quit()
+                raise
         wait = WebDriverWait(driver, self.config.timeout)
         temp_dir = tempfile.mkdtemp(prefix="rainyun-")
         self.driver = driver
         self.wait = wait
         self.temp_dir = temp_dir
         return driver, wait, temp_dir
+
+    @staticmethod
+    def _configure_driver_documents(driver: WebDriver) -> None:
+        # Match QingLong's clean_browser mode without replacing browser APIs or UA.
+        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": """
+            (() => {
+              function clean() {
+                for (const target of [window, document]) {
+                  for (const key of Object.keys(target)) {
+                    if (key.startsWith('cdc_') || key.startsWith('$cdc_')) {
+                      try { delete target[key]; } catch (error) {}
+                    }
+                  }
+                }
+              }
+              clean();
+              setTimeout(clean, 0);
+              setTimeout(clean, 100);
+              setInterval(clean, 500);
+              document.addEventListener('DOMContentLoaded', clean);
+            })();
+        """})
 
     def close(self) -> None:
         if not self.driver:
@@ -65,12 +93,21 @@ class BrowserSession:
         if self.linux:
             headless_mode = os.environ.get("CHROME_HEADLESS_MODE")
             if headless_mode == "false":
-                pass  # 生产 Actions 通过 Xvfb 提供显示器，保留 Chromium 原生环境。
+                # Xvfb supplies the display; use QingLong's ChromeDriver settings.
+                ops.add_argument("--disable-blink-features=AutomationControlled")
+                ops.add_experimental_option("excludeSwitches", ["enable-automation"])
+                ops.add_experimental_option("useAutomationExtension", False)
+                ops.add_argument("--window-size=1280,900")
+                ops.add_argument("--disable-background-timer-throttling")
+                ops.add_argument("--disable-backgrounding-occluded-windows")
+                ops.add_argument("--disable-renderer-backgrounding")
+                ops.add_argument("--disable-features=CalculateNativeWinOcclusion")
             elif headless_mode == "new":
                 ops.add_argument("--headless=new")
             else:
                 ops.add_argument("--headless")
-            ops.add_argument("--disable-gpu")
+            if headless_mode != "false":
+                ops.add_argument("--disable-gpu")
             ops.add_argument("--disable-dev-shm-usage")
             # 低配模式：适用于 1核1G 小鸡
             if self.config.chrome_low_memory:

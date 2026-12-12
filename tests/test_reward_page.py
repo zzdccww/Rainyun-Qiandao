@@ -235,6 +235,7 @@ class RewardPageTests(unittest.TestCase):
             if driver_state["clicked"]
             else []
         )
+        driver.execute_script = Mock()
 
         class TwoPollWait:
             def __init__(self, driver, timeout, poll_frequency):
@@ -251,6 +252,7 @@ class RewardPageTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "instr_blocked: automated_browser"):
                 page._handle_cap_verification()
         self.assertTrue(driver_state["clicked"])
+        driver.execute_script.assert_called_once()
 
 
 @unittest.skipUnless(os.environ.get("RAINYUN_BROWSER_TESTS") == "1", "set RAINYUN_BROWSER_TESTS=1 to run Chrome fixtures")

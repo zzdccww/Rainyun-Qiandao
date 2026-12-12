@@ -32,7 +32,7 @@
 
 ### Next Steps
 
-- 正式验证运行 `48707910319` 已确认线上会在约 3 秒内报告 `instr_blocked: automated_browser`；签到仍失败，平台拒绝自动化浏览器。不得尝试隐藏自动化特征。线上日志与续费结果见 [verification.md](../../../verification.md)。
+- 正式验证运行 `48707910319` 已确认当时配置会在约 3 秒内报告 `instr_blocked: automated_browser`。2026-12-12 后续上游配置探针 `48919945169` 已通过组件验证，修正此前“只能等待平台支持”的结论；详细证据和正式签到验收进度见 [verification.md](../../../verification.md)。
 
 
 ## Session 2: 确认 Cap 拒绝诊断线上生效
@@ -60,4 +60,4 @@
 
 ### Next Steps
 
-- 若需恢复自动签到，等待平台提供支持的签到或自动化方式；不要尝试规避 Cap 检测。
+- 2026-12-12 上游 ChromeDriver 配置已通过官方组件探针；后续以正式未签到任务的完成状态和积分到账验收，不能仅以组件通过判定签到成功。见 [verification.md](../../../verification.md)。

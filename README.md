@@ -17,7 +17,7 @@
 1. Fork 本仓库。
 2. 进入仓库 Settings → Secrets and variables → Actions，添加下方 secrets。
 3. 进入 Actions，手动触发 `Rainyun Checkin` workflow（workflow_dispatch）。
-4. 定时触发：默认 UTC 00:00（北京时间 08:00）。
+4. 定时触发：默认 UTC 01:00（北京时间 09:00）。
 
 ## Secrets 列表
 
@@ -49,11 +49,11 @@
 
 ## 运行说明
 
-- 定时触发使用 UTC 时间：`0 0 * * *` 即北京时间每天 08:00。
+- 定时触发使用 UTC 时间：`0 1 * * *` 即北京时间每天 09:00。
 - 也可在 Actions 页面手动触发 workflow_dispatch。
 - 当前 workflow 采用 **Docker 方式运行**：镜像由仓库内 Dockerfile 构建，单次运行后退出。
 - 同一仓库的本 workflow 串行运行，手动测试与定时任务重叠时排队等待，不中断正在执行的任务。
-- Actions 中的 Chromium 在 Xvfb 虚拟显示器内运行（`CHROME_HEADLESS_MODE=false`）。Cap 验证依赖原生浏览器环境，因此已移除旧的 `stealth.min.js` 注入。Docker 镜像包含 `xvfb` 和 `xauth`；workflow 使用 `xvfb-run` 启动入口脚本，无需桌面或人工开启窗口。
+- Actions 中的 Chromium 在 Xvfb 虚拟显示器内运行（`CHROME_HEADLESS_MODE=false`），采用 Rainyun-QingLong 的 ChromeDriver 兼容设置：排除默认自动化开关，清理新页面中的 `cdc_` / `$cdc_` 标记，窗口为 1280×900，并禁用后台节流。保留浏览器自身的 User-Agent 和原生 API，不加载完整 `stealth.min.js`。这些设置只应用于 Linux 有头模式；Docker 镜像包含 `xvfb` 和 `xauth`，workflow 使用 `xvfb-run` 启动入口脚本。
 - 签到或配置了 API Key 的续费检查失败时，任务返回非零退出码，Actions 会显示失败；未配置 API Key 的续费跳过不算失败。
 - 每次运行结束后自动删除本 workflow 中超过 7 天的已完成 Actions 记录（包括其日志和产物），保留当前任务和正在运行的任务。保留天数可通过 `.github/workflows/rainyun.yml` 中的 `ACTIONS_RETENTION_DAYS` 修改；清理失败不会影响签到结果。
 - 手动触发时可勾选 `cleanup_only`，仅清理旧记录，跳过签到、续费和通知。
@@ -64,7 +64,7 @@
 
 本机安装 Chrome 后，设置 `RAINYUN_BROWSER_TESTS=1` 再运行上述命令，可额外验证本地页面的奖励选择、已签到和验证码交互。此测试使用静态页面，不访问真实账号。
 
-Cap 组件通过 Shadow DOM 内的“点击验证”按钮启动，最多等待 120 秒供组件加载、验证计算及领取回调完成。组件验证通过仍须等到签到页显示完成；网站拒绝验证或组件加载超时会报错，不重复点击领取。平台可能拒绝特定浏览器或网络环境，此时页面交互测试通过不能代替真实签到验证。
+Cap 组件通过 Shadow DOM 内的“点击验证”按钮启动，使用 2 个 worker 为验证 iframe 留出 CPU，最多等待 120 秒供组件加载、验证计算及领取回调完成。组件验证通过仍须等到签到页显示完成；网站拒绝验证或组件加载超时会报错，不重复点击领取。平台可能拒绝特定浏览器或网络环境，此时页面交互测试通过不能代替真实签到验证。线上验证记录见 [verification.md](verification.md)。
 
 ## 项目结构（简化）
 
@@ -95,3 +95,4 @@ rainyun/
 | 原版 | SerendipityR | https://github.com/SerendipityR-2022/Rainyun-Qiandao | 初始 Python 版本 |
 | 二改 | fatekey | https://github.com/fatekey/Rainyun-Qiandao | Docker 化改造 |
 | 三改 | Jielumoon | 本仓库 | Web面板+多通知渠道+稳定性优化+自动续费 |
+| Cap 参考 | LMTXQ | https://github.com/LMTXQ/Rainyun-QingLong | Linux 有头浏览器与 ChromeDriver 兼容设置（参考提交 `754eb8a`） |
