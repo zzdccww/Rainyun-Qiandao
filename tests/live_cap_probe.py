@@ -30,9 +30,33 @@ else:
     options.add_argument("--disable-backgrounding-occluded-windows")
     options.add_argument("--disable-renderer-backgrounding")
     options.add_argument("--disable-features=CalculateNativeWinOcclusion")
+    if mode == "upstream":
+        # Match LMTXQ/Rainyun-QingLong 754eb8a's clean_browser configuration.
+        options.add_argument("--disable-blink-features=AutomationControlled")
+        options.add_experimental_option("excludeSwitches", ["enable-automation"])
+        options.add_experimental_option("useAutomationExtension", False)
     options.set_capability("goog:loggingPrefs", {"browser": "ALL"})
     options.binary_location = os.environ["CHROME_BIN"]
     driver = webdriver.Chrome(service=Service(os.environ["CHROMEDRIVER_PATH"]), options=options)
+    if mode == "upstream":
+        driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {"source": """
+            (function () {
+              function clean() {
+                [window, document].forEach(function (target) {
+                  Object.keys(target).forEach(function (key) {
+                    if (key.indexOf('cdc_') === 0 || key.indexOf('$cdc_') === 0) {
+                      try { delete target[key]; } catch (error) {}
+                    }
+                  });
+                });
+              }
+              clean();
+              setTimeout(clean, 0);
+              setTimeout(clean, 100);
+              setInterval(clean, 500);
+              document.addEventListener('DOMContentLoaded', clean);
+            })();
+        """})
 
 try:
     driver.set_script_timeout(45)
@@ -61,7 +85,7 @@ try:
             const widget = document.createElement('cap-widget');
             widget.setAttribute('data-cap-api-endpoint', 'https://cap.rainyun.cn/d70bd4ba88/');
             widget.setAttribute('data-cap-lang', 'zh-cn');
-            if (mode === 'compat') widget.setAttribute('data-cap-worker-count', '2');
+            if (mode !== 'baseline') widget.setAttribute('data-cap-worker-count', '2');
             widget.addEventListener('solve', () => { window.__capProbeResult = 'done'; });
             widget.addEventListener('error', event => {
               window.__capProbeResult = 'error';

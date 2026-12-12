@@ -14,10 +14,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build production image
         run: docker build -t rainyun-cap-probe .
-      - name: Compare baseline and browser compatibility settings
+      - name: Test upstream browser settings without login or rewards
         run: |
           result=0
-          for mode in baseline compat; do
+          for mode in upstream; do
             docker run --rm --init --entrypoint xvfb-run \
               -e CAP_PROBE_MODE="$mode" \
               -v "$GITHUB_WORKSPACE/tests/live_cap_probe.py:/app/tests/live_cap_probe.py:ro" \
